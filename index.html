@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>きもちをつたえるアプリ</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Font (Zen Maru Gothic) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@700;900&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Zen Maru Gothic', sans-serif;
+            background-color: #f1f5f9;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+            touch-action: manipulation;
+        }
+
+        .express-card {
+            transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+        }
+        .express-card:active {
+            transform: scale(0.95);
+        }
+
+        @keyframes pulse-border {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+        }
+        .selected-card {
+            animation: pulse-border 1.5s infinite ease-in-out;
+        }
+
+        @keyframes pop-in {
+            0% { transform: scale(0.85); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop {
+            animation: pop-in 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between text-slate-800 p-2 sm:p-4 select-none bg-slate-100">
+
+    <!-- ヘッダーエリア -->
+    <header class="w-full max-w-5xl mx-auto flex justify-between items-center bg-white rounded-3xl p-3 shadow-sm border-2 border-slate-200 mb-2 sm:mb-3">
+        <!-- タイトル -->
+        <div class="flex items-center space-x-2 sm:space-x-3">
+            <div class="w-10 h-10 sm:w-12 sm:h-12 bg-amber-400 rounded-2xl flex items-center justify-center text-white text-2xl shadow">
+                <i class="fas fa-comments"></i>
+            </div>
+            <div>
+                <h1 class="text-lg sm:text-2xl font-black text-slate-800 tracking-wide">
+                    きもちをつたえよう
+                </h1>
+                <p class="text-xs text-slate-500 font-bold hidden sm:block">きもち と どうしたいか を えらんで つたえよう</p>
+            </div>
+        </div>
+
+        <!-- コントロールボタン群 -->
+        <div class="flex items-center space-x-1.5 sm:space-x-3">
+            <!-- モード切り替え（4択 / 8択） -->
+            <button id="mode-toggle-btn" class="flex items-center space-x-1 sm:space-x-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-black px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-2xl border-2 border-indigo-200 text-xs sm:text-sm transition">
+                <i class="fas fa-th-large text-indigo-500"></i>
+                <span id="mode-status-text">4たく</span>
+            </button>
+
+            <!-- 音声ON/OFF -->
+            <button id="voice-toggle-btn" class="flex items-center space-x-1 sm:space-x-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-black px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-2xl border-2 border-slate-300 text-xs sm:text-sm transition">
+                <i id="voice-icon" class="fas fa-volume-up text-amber-500"></i>
+                <span id="voice-status-text" class="hidden sm:inline">おと: ON</span>
+            </button>
+
+            <!-- リセットボタン -->
+            <button id="reset-btn" class="flex items-center space-x-1 sm:space-x-2 bg-rose-100 hover:bg-rose-200 text-rose-800 font-black px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-2xl border-2 border-rose-300 text-xs sm:text-sm transition">
+                <i class="fas fa-rotate-right"></i>
+                <span>やりなおす</span>
+            </button>
+        </div>
+    </header>
+
+    <main class="w-full max-w-5xl mx-auto flex-1 flex flex-col justify-between items-center space-y-2 sm:space-y-3">
+
+        <!-- ステップ案内 ＆ ガイダンスバー -->
+        <div class="w-full bg-white border-2 border-amber-300 rounded-2xl p-2.5 sm:p-3 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-2">
+            
+            <!-- ステップインジケーター -->
+            <div class="flex items-center space-x-2">
+                <span id="step-badge-1" class="px-3 py-1 rounded-xl bg-amber-500 text-white font-black text-xs sm:text-sm shadow-sm">
+                    1. きもち
+                </span>
+                <i class="fas fa-chevron-right text-slate-300 text-xs"></i>
+                <span id="step-badge-2" class="px-3 py-1 rounded-xl bg-slate-200 text-slate-500 font-black text-xs sm:text-sm">
+                    2. つよさ
+                </span>
+                <i class="fas fa-chevron-right text-slate-300 text-xs"></i>
+                <span id="step-badge-3" class="px-3 py-1 rounded-xl bg-slate-200 text-slate-500 font-black text-xs sm:text-sm">
+                    3. どうしたい？
+                </span>
+            </div>
+
+            <!-- メッセージガイダンス -->
+            <div class="flex items-center space-x-2">
+                <span id="status-icon" class="text-xl sm:text-2xl">👇</span>
+                <span id="status-text" class="text-base sm:text-xl font-black text-slate-800">
+                    いまの きもちを えらんでね
+                </span>
+                <button id="speak-again-btn" class="hidden bg-amber-100 hover:bg-amber-200 text-amber-900 font-black px-2.5 py-1 rounded-xl border border-amber-300 text-xs sm:text-sm flex items-center space-x-1 ml-2">
+                    <i class="fas fa-bullhorn text-amber-600"></i>
+                    <span>もう一度きく</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- メイン表示領域（Step1:気持ちカード / Step2:どうしたいカード） -->
+        <div id="cards-container" class="w-full grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-3 flex-1 my-auto min-h-[280px]">
+            <!-- JSで動的に構築されます -->
+        </div>
+
+        <!-- 気持ちの強さ（度合い）メーターバー（気持ち選択後に現れる） -->
+        <div id="strength-selector" class="w-full bg-slate-200/80 rounded-2xl p-2 border-2 border-slate-300 flex items-center justify-between gap-2 hidden">
+            <span class="text-xs sm:text-sm font-black text-slate-600 pl-2">きもちの つよさは？:</span>
+            <div class="flex items-center space-x-2 flex-1 max-w-md justify-end">
+                <button data-strength="1" class="strength-btn flex-1 bg-white hover:bg-amber-50 text-slate-700 font-black py-1.5 px-2 rounded-xl border-2 border-slate-300 text-xs sm:text-sm transition flex items-center justify-center space-x-1">
+                    <span>🤏</span><span>ちょっと</span>
+                </button>
+                <button data-strength="2" class="strength-btn flex-1 bg-amber-500 text-white font-black py-1.5 px-2 rounded-xl border-2 border-amber-600 text-xs sm:text-sm transition flex items-center justify-center space-x-1 ring-2 ring-amber-300">
+                    <span>🙂</span><span>ふつう</span>
+                </button>
+                <button data-strength="3" class="strength-btn flex-1 bg-white hover:bg-amber-50 text-slate-700 font-black py-1.5 px-2 rounded-xl border-2 border-slate-300 text-xs sm:text-sm transition flex items-center justify-center space-x-1">
+                    <span>💥</span><span>すごく</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- 下部組み立てメッセージ＆アクションバー -->
+        <div class="w-full bg-white rounded-3xl p-2.5 sm:p-3 shadow-sm border-2 border-slate-200 flex flex-col sm:flex-row justify-between items-center gap-2">
+            
+            <!-- 選択された内容のリアルタイム組み立て文章 -->
+            <div class="flex items-center space-x-2 w-full sm:w-auto justify-center sm:justify-start">
+                <span class="text-slate-400 font-bold text-xs sm:text-sm">つたえること:</span>
+                <div id="sentence-preview" class="text-base sm:text-xl font-black text-slate-800 bg-slate-50 rounded-2xl px-3 py-1.5 border-2 border-dashed border-slate-300 flex items-center space-x-1 min-h-[44px]">
+                    <span class="text-slate-400 font-normal">（えらんでね）</span>
+                </div>
+            </div>
+
+            <!-- アクションボタン群 -->
+            <div class="flex items-center space-x-2 w-full sm:w-auto justify-end">
+                <!-- おっきく見せる ボタン -->
+                <button id="show-full-btn" disabled class="opacity-50 cursor-not-allowed flex-1 sm:flex-initial bg-indigo-500 hover:bg-indigo-600 text-white font-black text-base sm:text-lg py-2.5 px-4 rounded-2xl shadow border-b-4 border-indigo-700 transition flex items-center justify-center space-x-1.5">
+                    <i class="fas fa-expand"></i>
+                    <span>おっきく見せる</span>
+                </button>
+
+                <!-- 伝える・次へ ボタン -->
+                <button id="next-btn" disabled class="opacity-50 cursor-not-allowed flex-1 sm:flex-initial bg-emerald-500 hover:bg-emerald-600 text-white font-black text-base sm:text-lg py-2.5 px-5 rounded-2xl shadow border-b-4 border-emerald-700 transition flex items-center justify-center space-x-1.5">
+                    <span>つたえたよ！</span>
+                    <i class="fas fa-paper-plane"></i>
+                </button>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- 相手に見せるための全画面モーダル (拡大 AACカード) -->
+    <div id="fullscreen-modal" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-50 hidden flex flex-col items-center justify-center p-3 sm:p-6">
+        <div id="modal-card" class="w-full max-w-2xl bg-white rounded-3xl p-5 sm:p-8 shadow-2xl border-8 border-amber-400 flex flex-col items-center justify-between text-center relative animate-pop space-y-4">
+            
+            <p class="text-lg sm:text-2xl font-black text-slate-500">わたし・ぼくの きもち</p>
+            
+            <!-- 気持ち ＆ 要求の超巨大シンボル -->
+            <div class="flex items-center justify-center space-x-4 my-2">
+                <span id="modal-emoji-1" class="text-7xl sm:text-9xl filter drop-shadow">😊</span>
+                <span id="modal-plus" class="text-3xl sm:text-5xl font-black text-slate-300 hidden">+</span>
+                <span id="modal-emoji-2" class="text-7xl sm:text-9xl filter drop-shadow hidden">🙋‍♂️</span>
+            </div>
+
+            <!-- 形バッジ ＆ 強さ -->
+            <div class="flex items-center space-x-2">
+                <div id="modal-shape-badge" class="px-3 py-1 rounded-full text-white font-black text-sm sm:text-base shadow-sm">
+                    ● まる
+                </div>
+                <div id="modal-strength-badge" class="px-3 py-1 rounded-full bg-slate-100 text-slate-700 font-black text-sm sm:text-base border border-slate-300">
+                    ふつう
+                </div>
+            </div>
+
+            <!-- 組み立て文の超太字テキスト -->
+            <div id="modal-sentence" class="text-2xl sm:text-4xl font-black text-slate-800 tracking-wide leading-relaxed bg-amber-50 rounded-2xl p-4 w-full border-2 border-amber-200">
+                うれしいです
+            </div>
+
+            <!-- 声でつたえる / とじる ボタン -->
+            <div class="grid grid-cols-2 gap-3 w-full pt-2">
+                <button id="modal-speak-btn" class="bg-amber-500 hover:bg-amber-600 text-white font-black text-xl sm:text-2xl py-3.5 rounded-2xl shadow border-b-4 border-amber-700 transition flex items-center justify-center space-x-2">
+                    <i class="fas fa-volume-up"></i>
+                    <span>こえでつたえる</span>
+                </button>
+                <button id="close-modal-btn" class="bg-slate-500 hover:bg-slate-600 text-white font-black text-xl sm:text-2xl py-3.5 rounded-2xl shadow border-b-4 border-slate-700 transition">
+                    とじる
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 気持ちデータ（8種）
+        const EMOTIONS_DATA = [
+            {
+                id: "happy",
+                text: "うれしい・たのしい",
+                shortText: "うれしい",
+                emoji: "😊",
+                shapeName: "● まる",
+                shapeIcon: "fa-circle",
+                bgColor: "bg-amber-50",
+                borderColor: "border-amber-400",
+                activeBorder: "border-amber-500",
+                ringColor: "ring-amber-300",
+                textColor: "text-amber-900",
+                badgeBg: "bg-amber-500",
+                speech: "うれしいきもちです",
+                simple: true
+            },
+            {
+                id: "sad",
+                text: "かなしい・こまった",
+                shortText: "かなしい",
+                emoji: "😢",
+                shapeName: "▲ さんかく",
+                shapeIcon: "fa-play",
+                shapeRotate: "-rotate-90",
+                bgColor: "bg-sky-50",
+                borderColor: "border-sky-400",
+                activeBorder: "border-sky-500",
+                ringColor: "ring-sky-300",
+                textColor: "text-sky-900",
+                badgeBg: "bg-sky-500",
+                speech: "かなしいきもちです",
+                simple: true
+            },
+            {
+                id: "angry",
+                text: "おこっている・いやだ",
+                shortText: "おこっている",
+                emoji: "😡",
+                shapeName: "■ しかく",
+                shapeIcon: "fa-square",
+                bgColor: "bg-rose-50",
+                borderColor: "border-rose-400",
+                activeBorder: "border-rose-500",
+                ringColor: "ring-rose-300",
+                textColor: "text-rose-900",
+                badgeBg: "bg-rose-500",
+                speech: "おこっているきもちです",
+                simple: true
+            },
+            {
+                id: "tired",
+                text: "つかれた・やすみたい",
+                shortText: "つかれた",
+                emoji: "😴",
+                shapeName: "★ ほし",
+                shapeIcon: "fa-star",
+                bgColor: "bg-purple-50",
+                borderColor: "border-purple-400",
+                activeBorder: "border-purple-500",
+                ringColor: "ring-purple-300",
+                textColor: "text-purple-900",
+                badgeBg: "bg-purple-500",
+                speech: "つかれたきもちです",
+                simple: true
+            },
+            {
+                id: "sick",
+                text: "いたい・ぐあいがわるい",
+                shortText: "いたい",
+                emoji: "🤒",
+                shapeName: "◆ だいや",
+                shapeIcon: "fa-diamond",
+                bgColor: "bg-teal-50",
+                borderColor: "border-teal-400",
+                activeBorder: "border-teal-500",
+                ringColor: "ring-teal-300",
+                textColor: "text-teal-900",
+                badgeBg: "bg-teal-600",
+                speech: "いたいです",
+                simple: false
+            },
+            {
+                id: "hungry",
+                text: "お腹すいた・喉かわいた",
+                shortText: "お腹すいた",
+                emoji: "🍱",
+                shapeName: "♥ はーと",
+                shapeIcon: "fa-heart",
+                bgColor: "bg-orange-50",
+                borderColor: "border-orange-400",
+                activeBorder: "border-orange-500",
+                ringColor: "ring-orange-300",
+                textColor: "text-orange-900",
+                badgeBg: "bg-orange-500",
+                speech: "おなかがすきました",
+                simple: false
+            },
+            {
+                id: "scared",
+                text: "こわい・しんぱい",
+                shortText: "こわい",
+                emoji: "😨",
+                shapeName: "☘ つめくさ",
+                shapeIcon: "fa-clover",
+                bgColor: "bg-indigo-50",
+                borderColor: "border-indigo-400",
+                activeBorder: "border-indigo-500",
+                ringColor: "ring-indigo-300",
+                textColor: "text-indigo-900",
+                badgeBg: "bg-indigo-600",
+                speech: "こわいきもちです",
+                simple: false
+            },
+            {
+                id: "confused",
+                text: "わからない・どうしよう",
+                shortText: "わからない",
+                emoji: "🤔",
+                shapeName: "❓ はてな",
+                shapeIcon: "fa-question-circle",
+                bgColor: "bg-emerald-50",
+                borderColor: "border-emerald-400",
+                activeBorder: "border-emerald-500",
+                ringColor: "ring-emerald-300",
+                textColor: "text-emerald-900",
+                badgeBg: "bg-emerald-600",
+                speech: "わかりません",
+                simple: false
+            }
+        ];
+
+        // 「どうしたい？」行動・要求カード（Step 2）
+        const NEEDS_DATA = [
+            { id: "rest", text: "きゅうけいしたい・やすみたい", shortText: "やすみたい", emoji: "🛋️", speech: "やすみたいです" },
+            { id: "help", text: "てつだってほしい", shortText: "てつだって", emoji: "🙋‍♂️", speech: "てつだってほしいです" },
+            { id: "talk", text: "はなしを きいてほしい", shortText: "はなしたい", emoji: "💬", speech: "はなしをきいてほしいです" },
+            { id: "quiet", text: "しずかに したい", shortText: "しずかにしたい", emoji: "🤫", speech: "しずかにしたいです" },
+            { id: "change", text: "べつのことが したい", shortText: "かえたい", emoji: "🔄", speech: "べつのことがしたいです" },
+            { id: "water", text: "みず/ご飯が ほしい", shortText: "のみたい・たべたい", emoji: "🥛", speech: "のみものやご飯がほしいです" }
+        ];
+
+        // 強さ定義
+        const STRENGTH_LEVELS = {
+            1: { name: "ちょっと", prefix: "ちょっと", icon: "🤏" },
+            2: { name: "ふつう", prefix: "", icon: "🙂" },
+            3: { name: "すごく", prefix: "すごく", icon: "💥" }
+        };
+
+        // アプリの状態
+        let selectedEmotion = null;
+        let selectedNeed = null;
+        let selectedStrength = 2; // デフォルト：ふつう
+        let currentStep = 1; // 1:気持ち選択, 2:どうしたい選択
+        let isSimpleMode = true; // true: 4択, false: 8択
+        let isVoiceEnabled = true;
+
+        // UI要素
+        const cardsContainer = document.getElementById('cards-container');
+        const statusIcon = document.getElementById('status-icon');
+        const statusText = document.getElementById('status-text');
+        const stepBadge1 = document.getElementById('step-badge-1');
+        const stepBadge2 = document.getElementById('step-badge-2');
+        const stepBadge3 = document.getElementById('step-badge-3');
+        const strengthSelector = document.getElementById('strength-selector');
+        const sentencePreview = document.getElementById('sentence-preview');
+        const showFullBtn = document.getElementById('show-full-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const speakAgainBtn = document.getElementById('speak-again-btn');
+        const resetBtn = document.getElementById('reset-btn');
+        const modeToggleBtn = document.getElementById('mode-toggle-btn');
+        const modeStatusText = document.getElementById('mode-status-text');
+        const voiceToggleBtn = document.getElementById('voice-toggle-btn');
+        const voiceIcon = document.getElementById('voice-icon');
+        const voiceStatusText = document.getElementById('voice-status-text');
+
+        // モーダル要素
+        const fullscreenModal = document.getElementById('fullscreen-modal');
+        const modalCard = document.getElementById('modal-card');
+        const modalEmoji1 = document.getElementById('modal-emoji-1');
+        const modalEmoji2 = document.getElementById('modal-emoji-2');
+        const modalPlus = document.getElementById('modal-plus');
+        const modalShapeBadge = document.getElementById('modal-shape-badge');
+        const modalStrengthBadge = document.getElementById('modal-strength-badge');
+        const modalSentence = document.getElementById('modal-sentence');
+        const modalSpeakBtn = document.getElementById('modal-speak-btn');
+        const closeModalBtn = document.getElementById('close-modal-btn');
+
+        // Web Audio API 音響制御
+        let audioCtx = null;
+        function getAudioContext() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            return audioCtx;
+        }
+
+        function playSound(type) {
+            try {
+                const ctx = getAudioContext();
+                const now = ctx.currentTime;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+
+                if (type === 'select') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(523.25, now);
+                    osc.frequency.exponentialRampToValueAtTime(783.99, now + 0.12);
+                    gain.gain.setValueAtTime(0.2, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+                } else if (type === 'success') {
+                    [523.25, 659.25, 783.99, 1046.50].forEach((freq, idx) => {
+                        const o = ctx.createOscillator();
+                        const g = ctx.createGain();
+                        o.type = 'sine';
+                        o.frequency.setValueAtTime(freq, now + idx * 0.07);
+                        g.gain.setValueAtTime(0.18, now + idx * 0.07);
+                        g.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.07 + 0.2);
+                        o.connect(g);
+                        g.connect(ctx.destination);
+                        o.start(now + idx * 0.07);
+                        o.stop(now + idx * 0.07 + 0.2);
+                    });
+                    return;
+                }
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.15);
+            } catch (e) {
+                console.log("Audio play error", e);
+            }
+        }
+
+        // 音声読み上げ（Web Speech API）
+        function speakText(text) {
+            if (!isVoiceEnabled || !('speechSynthesis' in window)) return;
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'ja-JP';
+            utterance.rate = 0.85;
+            utterance.pitch = 1.1;
+            window.speechSynthesis.speak(utterance);
+        }
+
+        // 文章の生成
+        function buildFullSentence() {
+            if (!selectedEmotion) return "";
+            const strPrefix = STRENGTH_LEVELS[selectedStrength].prefix;
+            let sentence = "";
+
+            if (strPrefix) {
+                sentence += `${strPrefix} `;
+            }
+            sentence += `${selectedEmotion.shortText}`;
+
+            if (selectedNeed) {
+                sentence += `から、${selectedNeed.shortText}です`;
+            } else {
+                sentence += `きもちです`;
+            }
+            return sentence;
+        }
+
+        // メイン画面の描画更新
+        function renderUI() {
+            cardsContainer.innerHTML = '';
+
+            if (currentStep === 1) {
+                // Step 1: 気持ち選択
+                stepBadge1.className = "px-3 py-1 rounded-xl bg-amber-500 text-white font-black text-xs sm:text-sm shadow-sm animate-pulse";
+                stepBadge2.className = selectedEmotion ? "px-3 py-1 rounded-xl bg-amber-200 text-amber-900 font-black text-xs sm:text-sm" : "px-3 py-1 rounded-xl bg-slate-200 text-slate-500 font-black text-xs sm:text-sm";
+                stepBadge3.className = "px-3 py-1 rounded-xl bg-slate-200 text-slate-500 font-black text-xs sm:text-sm";
+
+                statusIcon.textContent = selectedEmotion ? selectedEmotion.emoji : "👇";
+                statusText.textContent = selectedEmotion ? `「${selectedEmotion.text}」` : "いまの きもちを えらんでね";
+
+                const displayEmotions = isSimpleMode 
+                    ? EMOTIONS_DATA.filter(e => e.simple) 
+                    : EMOTIONS_DATA;
+
+                displayEmotions.forEach(emotion => {
+                    const isSelected = selectedEmotion && selectedEmotion.id === emotion.id;
+                    const card = document.createElement('button');
+                    card.className = `express-card flex flex-col justify-between items-center p-2 sm:p-3 rounded-3xl border-4 ${emotion.bgColor} ${isSelected ? emotion.activeBorder + ' ring-8 ' + emotion.ringColor + ' selected-card' : emotion.borderColor} shadow-md hover:shadow-lg transition-all w-full h-full cursor-pointer relative overflow-hidden`;
+
+                    card.innerHTML = `
+                        <div class="absolute top-2 right-2 flex items-center space-x-1 ${emotion.badgeBg} text-white text-xs font-black px-2 py-0.5 rounded-full shadow-sm">
+                            <i class="fas ${emotion.shapeIcon} ${emotion.shapeRotate || ''}"></i>
+                        </div>
+                        <div class="text-5xl sm:text-6xl my-auto filter drop-shadow-sm pointer-events-none transform hover:scale-105 transition-transform">
+                            ${emotion.emoji}
+                        </div>
+                        <div class="w-full bg-white/90 rounded-2xl py-1 px-1 border-2 ${isSelected ? emotion.activeBorder : 'border-slate-200'} text-center shadow-inner pointer-events-none">
+                            <span class="text-sm sm:text-base font-black ${emotion.textColor} block tracking-tight">
+                                ${emotion.text}
+                            </span>
+                        </div>
+                    `;
+                    card.addEventListener('click', () => selectEmotion(emotion));
+                    cardsContainer.appendChild(card);
+                });
+
+            } else if (currentStep === 2) {
+                // Step 2: 「どうしたい？」選択
+                stepBadge1.className = "px-3 py-1 rounded-xl bg-emerald-500 text-white font-black text-xs sm:text-sm";
+                stepBadge2.className = "px-3 py-1 rounded-xl bg-emerald-500 text-white font-black text-xs sm:text-sm";
+                stepBadge3.className = "px-3 py-1 rounded-xl bg-amber-500 text-white font-black text-xs sm:text-sm shadow-sm animate-pulse";
+
+                statusIcon.textContent = "🤝";
+                statusText.textContent = "だから どうしたいか えらんでね（スキップもOK）";
+
+                // 「どうしたい？」カードを表示
+                NEEDS_DATA.forEach(need => {
+                    const isSelected = selectedNeed && selectedNeed.id === need.id;
+                    const card = document.createElement('button');
+                    card.className = `express-card flex flex-col justify-between items-center p-3 rounded-3xl border-4 bg-indigo-50 ${isSelected ? 'border-indigo-500 ring-8 ring-indigo-300 selected-card' : 'border-indigo-300'} shadow-md hover:shadow-lg transition-all w-full h-full cursor-pointer relative overflow-hidden`;
+
+                    card.innerHTML = `
+                        <div class="text-5xl sm:text-6xl my-auto filter drop-shadow-sm pointer-events-none">
+                            ${need.emoji}
+                        </div>
+                        <div class="w-full bg-white/90 rounded-2xl py-1.5 px-1 border-2 ${isSelected ? 'border-indigo-500' : 'border-slate-200'} text-center shadow-inner pointer-events-none">
+                            <span class="text-sm sm:text-base font-black text-indigo-900 block tracking-tight">
+                                ${need.text}
+                            </span>
+                        </div>
+                    `;
+                    card.addEventListener('click', () => selectNeed(need));
+                    cardsContainer.appendChild(card);
+                });
+            }
+
+            // 強さ選択バーの表示切替
+            if (selectedEmotion) {
+                strengthSelector.classList.remove('hidden');
+                speakAgainBtn.classList.remove('hidden');
+            } else {
+                strengthSelector.classList.add('hidden');
+                speakAgainBtn.classList.add('hidden');
+            }
+
+            // 下部プレビューとボタンの有効化
+            updateSentencePreview();
+        }
+
+        function selectEmotion(emotion) {
+            getAudioContext();
+            playSound('select');
+            selectedEmotion = emotion;
+
+            // Step 2（どうしたい選択）へ進む準備
+            currentStep = 2;
+            renderUI();
+
+            speakText(`${STRENGTH_LEVELS[selectedStrength].prefix} ${emotion.speech}。どうしたいですか？`);
+        }
+
+        function selectNeed(need) {
+            getAudioContext();
+            playSound('select');
+            if (selectedNeed && selectedNeed.id === need.id) {
+                selectedNeed = null; // タップで解除
+            } else {
+                selectedNeed = need;
+            }
+            renderUI();
+            
+            const text = buildFullSentence();
+            speakText(text);
+        }
+
+        function updateSentencePreview() {
+            if (!selectedEmotion) {
+                sentencePreview.innerHTML = `<span class="text-slate-400 font-normal">（えらんでね）</span>`;
+                showFullBtn.disabled = true;
+                showFullBtn.classList.add('opacity-50', 'cursor-not-allowed');
+                nextBtn.disabled = true;
+                nextBtn.classList.add('opacity-50', 'cursor-not-allowed');
+                return;
+            }
+
+            const sentence = buildFullSentence();
+            sentencePreview.innerHTML = `
+                <span class="flex items-center space-x-1.5 font-black text-indigo-900">
+                    <span>${selectedEmotion.emoji}</span>
+                    <span class="bg-amber-200 text-amber-900 px-2 py-0.5 rounded-lg text-xs">${STRENGTH_LEVELS[selectedStrength].name}</span>
+                    <span>${sentence}</span>
+                </span>
+            `;
+
+            showFullBtn.disabled = false;
+            showFullBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+            nextBtn.disabled = false;
+            nextBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+        }
+
+        // 強さ切り替え
+        document.querySelectorAll('.strength-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                getAudioContext();
+                playSound('select');
+                selectedStrength = parseInt(btn.dataset.strength);
+
+                // ボタンの見た目更新
+                document.querySelectorAll('.strength-btn').forEach(b => {
+                    b.className = "strength-btn flex-1 bg-white hover:bg-amber-50 text-slate-700 font-black py-1.5 px-2 rounded-xl border-2 border-slate-300 text-xs sm:text-sm transition flex items-center justify-center space-x-1";
+                });
+                btn.className = "strength-btn flex-1 bg-amber-500 text-white font-black py-1.5 px-2 rounded-xl border-2 border-amber-600 text-xs sm:text-sm transition flex items-center justify-center space-x-1 ring-2 ring-amber-300";
+
+                updateSentencePreview();
+                if (selectedEmotion) {
+                    speakText(buildFullSentence());
+                }
+            });
+        });
+
+        // モード切替（4択 / 8択）
+        modeToggleBtn.addEventListener('click', () => {
+            getAudioContext();
+            playSound('select');
+            isSimpleMode = !isSimpleMode;
+            modeStatusText.textContent = isSimpleMode ? "4たく" : "8たく";
+            renderUI();
+            speakText(isSimpleMode ? "4たくモードにしました" : "8たくモードにしました");
+        });
+
+        // リセット
+        function resetApp() {
+            getAudioContext();
+            selectedEmotion = null;
+            selectedNeed = null;
+            selectedStrength = 2;
+            currentStep = 1;
+
+            // 強さボタンリセット
+            document.querySelectorAll('.strength-btn').forEach((b, idx) => {
+                if (idx === 1) {
+                    b.className = "strength-btn flex-1 bg-amber-500 text-white font-black py-1.5 px-2 rounded-xl border-2 border-amber-600 text-xs sm:text-sm transition flex items-center justify-center space-x-1 ring-2 ring-amber-300";
+                } else {
+                    b.className = "strength-btn flex-1 bg-white hover:bg-amber-50 text-slate-700 font-black py-1.5 px-2 rounded-xl border-2 border-slate-300 text-xs sm:text-sm transition flex items-center justify-center space-x-1";
+                }
+            });
+
+            renderUI();
+            speakText("やりなおします。きもちを えらんでね。");
+        }
+        resetBtn.addEventListener('click', resetApp);
+
+        // モーダル表示（相手に見せる拡大カード）
+        function openFullscreenModal() {
+            if (!selectedEmotion) return;
+            getAudioContext();
+            playSound('select');
+
+            modalEmoji1.textContent = selectedEmotion.emoji;
+            if (selectedNeed) {
+                modalEmoji2.textContent = selectedNeed.emoji;
+                modalEmoji2.classList.remove('hidden');
+                modalPlus.classList.remove('hidden');
+            } else {
+                modalEmoji2.classList.add('hidden');
+                modalPlus.classList.add('hidden');
+            }
+
+            modalShapeBadge.className = `${selectedEmotion.badgeBg} text-white font-black text-sm sm:text-base px-4 py-1 rounded-full shadow-md flex items-center space-x-2`;
+            modalShapeBadge.innerHTML = `<i class="fas ${selectedEmotion.shapeIcon} ${selectedEmotion.shapeRotate || ''}"></i><span>${selectedEmotion.shapeName}</span>`;
+
+            modalStrengthBadge.textContent = `つよさ: ${STRENGTH_LEVELS[selectedStrength].name}`;
+
+            const sentence = buildFullSentence();
+            modalSentence.textContent = `「${sentence}」`;
+
+            modalCard.className = `w-full max-w-2xl bg-white rounded-3xl p-5 sm:p-8 shadow-2xl border-8 ${selectedEmotion.borderColor} flex flex-col items-center justify-between text-center relative animate-pop space-y-4`;
+
+            fullscreenModal.classList.remove('hidden');
+            speakText(sentence);
+        }
+
+        showFullBtn.addEventListener('click', openFullscreenModal);
+        closeModalBtn.addEventListener('click', () => fullscreenModal.classList.add('hidden'));
+        modalSpeakBtn.addEventListener('click', () => speakText(buildFullSentence()));
+
+        fullscreenModal.addEventListener('click', (e) => {
+            if (e.target === fullscreenModal) fullscreenModal.classList.add('hidden');
+        });
+
+        // もう一度聞く
+        speakAgainBtn.addEventListener('click', () => {
+            if (selectedEmotion) speakText(buildFullSentence());
+        });
+
+        // つたえたよ！（決定・達成演出）
+        nextBtn.addEventListener('click', () => {
+            if (!selectedEmotion) return;
+            getAudioContext();
+            playSound('success');
+
+            statusIcon.textContent = "✨";
+            statusText.textContent = "きもちを つたえられたね！すばらしい！";
+            speakText("きもちを つたえられたね！すばらしい！");
+
+            setTimeout(() => {
+                resetApp();
+            }, 2000);
+        });
+
+        // 音声オン/オフ
+        voiceToggleBtn.addEventListener('click', () => {
+            isVoiceEnabled = !isVoiceEnabled;
+            if (isVoiceEnabled) {
+                voiceIcon.className = "fas fa-volume-up text-amber-500";
+                voiceStatusText.textContent = "おと: ON";
+                speakText("おとを オンにしました");
+            } else {
+                voiceIcon.className = "fas fa-volume-mute text-slate-400";
+                voiceStatusText.textContent = "おと: OFF";
+                window.speechSynthesis.cancel();
+            }
+        });
+
+        window.onload = function() {
+            renderUI();
+            setTimeout(() => {
+                speakText("いまの きもちを えらんでね");
+            }, 500);
+        };
+    </script>
+</body>
+</html>
